@@ -8,4 +8,7 @@ Presupuesto de laptop: 8 GB de RAM, 4 núcleos, Windows con WSL2 (una persona co
 
 Entorno: `compbio-lab` (conda), con plink, plink2, bcftools, ADAMIXTURE y R. La especificación del entorno vive en el repositorio compartido `environments`, no en este proyecto.
 
-Diapositivas: `slides/sesion1_bienvenida_configuracion.pptx` (bienvenida, panorama del curso, instalación de conda y las herramientas).
+Diapositivas:
+
+- `slides/sesion1_bienvenida_configuracion.pptx`: bienvenida, panorama del curso, instalación de conda y las herramientas.
+- `slides/sesion2_terminal_primer_archivo.pptx`: la terminal y el primer archivo de datos.
