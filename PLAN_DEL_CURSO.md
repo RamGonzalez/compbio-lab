@@ -1,6 +1,6 @@
 # Genómica de poblaciones: de la terminal al PCA y ADAMIXTURE
 
-**Formato:** 7 sesiones de ~90 min, prácticas, cada estudiante en su propia laptop (Windows + WSL2/Ubuntu; una estudiante o estudiante con Mac usa la Terminal de macOS con los mismos comandos).
+**Formato:** 7 sesiones de ~90 min, prácticas, cada estudiante en su propia laptop (Windows + WSL2/Ubuntu; una estudiante con Mac usa bash en la Terminal de macOS, con los mismos comandos).
 **Idioma del curso:** español.
 **Público:** estudiantes de antropología física, biología y biotecnología. No se asume experiencia previa en programación ni en la línea de comandos.
 **Presupuesto de hardware:** suponer **8 GB de RAM y 4 núcleos** por laptop. Todo comando del curso debe correr con holgura dentro de eso (usar `--threads 4`, `plink --memory 3000`, `adamixture -t 4`).
@@ -27,9 +27,18 @@ Un entorno de conda en WSL (o macOS), creado por los estudiantes en la sesión 1
 
 Mantener todo dentro de 8 GB / 4 núcleos: conjuntos pequeños de SNPs, pocas corridas en paralelo, ninguna herramienta que consuma mucha memoria. Fijar la versión de ADAMIXTURE en el archivo del entorno (el paquete evoluciona rápido y las opciones han cambiado entre versiones).
 
-## Datos (se preparan más adelante)
+## Datos
 
-Todavía no hacen falta. Plan para cuando llegue el momento: un subconjunto pequeño de 1000 Genomes, con **MXL** como grupo mezclado más anclas continentales (por ejemplo YRI, CEU, CHB), unos 40 individuos por población y solo unos pocos cromosomas, de modo que cada paso corra en segundos o minutos dentro del presupuesto de la laptop. Se entrega como un VCF, un conjunto PLINK ya filtrado y un `populations.tsv`. Opcionalmente una o dos variantes "trampa" para la sesión 7 (parientes que se dejan en la muestra, muestra desbalanceada).
+Subconjunto de 1000 Genomes fase 3 (GRCh37/hg19): **YRI, CEU, CHB y MXL** (grupo mezclado), 40 individuos por población (160 en total), 60,000 SNPs bialélicos de los cromosomas 20–22. El paquete para estudiantes (`compbio-lab-datos.tar.gz`, ~2 MB) incluye:
+
+- `curso_chr20-22.vcf.gz` y su índice
+- `populations.tsv` (`muestra`, `poblacion`, `region`, `sexo`)
+- `snps_famosos.vcf.gz`: 6 SNPs muy diferenciados (Duffy, EDAR, LCT, ADH1B, SLC45A2, SLC24A5) para la sesión 3
+- `README.md` con la procedencia
+
+No se versiona en git (`data/` está en `.gitignore`). Resultados de referencia del instructor (no se reparten): con `--maf 0.05 --geno 0.05` quedan 17,643 SNPs y tras la poda por LD, 6,024; `plink2 --king-cutoff 0.0884` excluye una muestra; el PCA separa los grupos; ADAMIXTURE K=2–5 con `--cv` tarda 44 s con 4 hilos en el servidor (en una laptop falta medirlo) y el menor índice de CV es K=4 (0.5001), muy cerca de K=3 (0.5020). En promedio, MXL es ~62% componente tipo CEU y ~35% tipo CHB con K=3; con K=4 aparece un componente propio (~62% en MXL).
+
+La fase 3 no tiene genotipos faltantes, así que el filtro `--geno` no quita nada. Pendiente: variantes "trampa" para la sesión 7.
 
 ---
 
@@ -62,7 +71,7 @@ Todavía no hacen falta. Plan para cuando llegue el momento: un subconjunto pequ
 **Plan**
 - 0–10: Verificar rápidamente que el entorno se activa para todos.
 - 10–40: Navegación guiada y comandos de archivos en una carpeta de práctica.
-- 40–70: Pipes sobre datos reales: contar muestras por población en la tabla de metadatos con `cut | sort | uniq -c`; echar un vistazo a un VCF con `zcat | head`.
+- 40–70: Pipes sobre datos reales: contar muestras por población en la tabla de metadatos con `cut | sort | uniq -c`; echar un vistazo a un VCF con `gzip -dc archivo.vcf.gz | head` (funciona igual en WSL y en Mac; el `zcat` de macOS puede fallar con `.gz`).
 - 70–85: Primer script de shell que imprime el conteo de muestras por población.
 - 85–90: Entrega de la guía rápida de comandos.
 
@@ -71,6 +80,7 @@ Todavía no hacen falta. Plan para cuando llegue el momento: un subconjunto pequ
 ## Sesión 3: Genética humana y variación genética, conceptos
 
 **Objetivos de aprendizaje**
+- Secuenciación genómica, a nivel conceptual: de la muestra de ADN a las lecturas, la alineación contra un genoma de referencia y la identificación de variantes. Diferencia con los arreglos de genotipado; qué significa la cobertura. Los datos de 1000 Genomes combinan varios métodos e inferencia estadística de genotipos.
 - Genoma, cromosoma, locus, alelo, genotipo, SNP; homocigoto vs heterocigoto.
 - Frecuencia alélica; por qué la mayoría de las variantes son raras y unas pocas son comunes.
 - Expectativa de Hardy-Weinberg (la idea y p², 2pq, q²).
@@ -78,9 +88,10 @@ Todavía no hacen falta. Plan para cuando llegue el momento: un subconjunto pequ
 - La ancestría es una descripción estadística de similitud genética, no una categoría biológica de "raza". Dejar tiempo para la discusión; los estudiantes de antropología tendrán mucho que aportar.
 
 **Plan**
-- 0–30: Clase interactiva con dibujos (demostración de deriva en papel o con un simulador sencillo).
-- 30–60: Práctica: extraer los genotipos de ~5 SNPs en unos pocos individuos con `bcftools query`; calcular a mano una frecuencia alélica y compararla con `plink --freq`.
-- 60–80: Frecuencias por población de SNPs muy diferenciados (por ejemplo *SLC24A5*, *LCT*, Duffy) y por qué difieren.
+- 0–15: Secuenciación genómica: cómo se obtienen los genotipos (retoma la diapositiva "¿Qué hay en estos archivos?" de la sesión 2).
+- 15–35: Clase interactiva con dibujos: alelos, genotipos, SNPs, deriva e historia demográfica (demostración de deriva en papel o con un simulador sencillo). Hardy-Weinberg, solo brevemente.
+- 35–60: Práctica: extraer con `bcftools query` los genotipos de los SNPs de `snps_famosos.vcf.gz` en unos pocos individuos; calcular a mano una frecuencia alélica y compararla con `plink --freq`.
+- 60–80: Frecuencias por población de esos SNPs (Duffy, *EDAR*, *LCT*, *ADH1B*, *SLC45A2*, *SLC24A5*) y por qué difieren.
 - 80–90: Los estudiantes escriben predicciones: cuántos grupos habrá y dónde caerá MXL (se retoman en la sesión 7).
 
 **Entregable/tarea:** hoja de una página con sus predicciones.
@@ -167,6 +178,6 @@ Todavía no hacen falta. Plan para cuando llegue el momento: un subconjunto pequ
 ## Materiales por construir (orden sugerido)
 
 1. Diapositivas de la sesión 1 (listas) y `setup/` (pasos de instalación y `check_setup.sh`).
-2. `data/`: conjunto de datos pequeño y README con su procedencia (más adelante).
+2. `data/`: conjunto de datos pequeño y README con su procedencia (listo, local; falta decidir cómo repartirlo).
 3. `sessions/01…07/`: notas, ejercicios, scripts con solución, guías rápidas.
 4. `results_reference/`: resultados precalculados de PCA/ADAMIXTURE del instructor.
